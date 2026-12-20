@@ -1,0 +1,190 @@
+{
+  "engine_version": "0.10.0",
+  "commit": "f2ba050e2c",
+  "build_type": "Release",
+  "cuda_toolkit": "13.0.88",
+  "power_limit": "600 W",
+  "repetitions": 1,
+  "driver": "621.47",
+  "cuda_driver": "13.5",
+  "gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 5090",
+      "power_limit_w": 600,
+      "power_max_w": 600,
+      "sm_mhz": 3000,
+      "mem_mhz": 15559
+    }
+  ],
+  "model": "<PACK>",
+  "engine_info": {
+    "batch_slots": "1",
+    "commit": "f2ba050e2c",
+    "context": "262144",
+    "continuous": "1",
+    "cpu_l3": "0-31",
+    "engine": "0.10.0",
+    "eos_ids": "200008,200001",
+    "gpu_weight_bytes": "17537523712",
+    "gpus": "0000:01:00.0",
+    "host_embedding_bytes": "0",
+    "host_weight_bytes": "0",
+    "kv": "fp16",
+    "logit_bias": "202048",
+    "lookup": "3",
+    "media_cache": "1",
+    "mtp_max": "0",
+    "quant": "NVFP4",
+    "slot0_solo": "1",
+    "slot_cache": "1",
+    "solo_any_slot": "1",
+    "spec": "16",
+    "spill_bytes": "0",
+    "spill_experts": "0",
+    "spill_total": "0",
+    "text_prompt": "1"
+  },
+  "peer_tier": "",
+  "engine_args": "--model <PACK> --spec 16 --max-context 262144 --kv fp16 --gpu 0 --draft-log <LOG>",
+  "lossy": [],
+  "summary": [
+    {
+      "test": "pp16384",
+      "tok_s_mean": 14514,
+      "tok_s_stddev": 0
+    },
+    {
+      "test": "tg conv",
+      "tok_s_mean": 322.2,
+      "tok_s_stddev": 0,
+      "accept_pct_mean": 21.6714,
+      "draft_len_mean": 14.7596
+    },
+    {
+      "test": "tg struct",
+      "tok_s_mean": 1149.11,
+      "tok_s_stddev": 0,
+      "accept_pct_mean": 95.1776,
+      "draft_len_mean": 14.9388
+    },
+    {
+      "test": "tg prose",
+      "tok_s_mean": 226.574,
+      "tok_s_stddev": 0,
+      "accept_pct_mean": 12.9359,
+      "draft_len_mean": 14.76
+    }
+  ],
+  "results": [
+    {
+      "repetition": 1,
+      "test": "tg conv",
+      "tok_s": 322.2,
+      "tokens": 1200,
+      "decode_ms": 3724.4,
+      "drafted": 4236,
+      "accepted": 918,
+      "acceptance_pct": 21.6714,
+      "tokens_per_pass": 4.25532,
+      "mean_draft_len": 14.7596,
+      "finish": "length",
+      "hit_pct": 0,
+      "hits": 0,
+      "lookups": 0,
+      "windows": 287,
+      "mean_t": 15.7596,
+      "tokens_per_window": 4.19861,
+      "ms_per_window": 12.977,
+      "passes_per_s": 77.0594,
+      "mix_verify_ms": 10.7104,
+      "verify_ms_by_t": {
+        "1": 11.607,
+        "16": 10.704
+      },
+      "window_share_by_t": {
+        "1": 0.00706714,
+        "16": 0.992933
+      },
+      "sm_mhz_after": 2970,
+      "mem_mhz_after": 15559
+    },
+    {
+      "repetition": 1,
+      "test": "tg struct",
+      "tok_s": 1149.11,
+      "tokens": 7456,
+      "decode_ms": 6488.5,
+      "drafted": 7320,
+      "accepted": 6967,
+      "acceptance_pct": 95.1776,
+      "tokens_per_pass": 15.2474,
+      "mean_draft_len": 14.9388,
+      "finish": "stop",
+      "hit_pct": 0,
+      "hits": 0,
+      "lookups": 0,
+      "windows": 490,
+      "mean_t": 15.9388,
+      "tokens_per_window": 15.2184,
+      "ms_per_window": 13.2418,
+      "passes_per_s": 75.5182,
+      "mix_verify_ms": 11.1064,
+      "verify_ms_by_t": {
+        "1": 9.247,
+        "16": 11.114
+      },
+      "window_share_by_t": {
+        "1": 0.00408163,
+        "16": 0.995918
+      },
+      "sm_mhz_after": 2970,
+      "mem_mhz_after": 15559
+    },
+    {
+      "repetition": 1,
+      "test": "tg prose",
+      "tok_s": 226.574,
+      "tokens": 1091,
+      "decode_ms": 4815.2,
+      "drafted": 5535,
+      "accepted": 716,
+      "acceptance_pct": 12.9359,
+      "tokens_per_pass": 2.90933,
+      "mean_draft_len": 14.76,
+      "finish": "stop",
+      "hit_pct": 0,
+      "hits": 0,
+      "lookups": 0,
+      "windows": 375,
+      "mean_t": 15.76,
+      "tokens_per_window": 2.90933,
+      "ms_per_window": 12.8405,
+      "passes_per_s": 77.8784,
+      "mix_verify_ms": 10.6802,
+      "verify_ms_by_t": {
+        "1": 9.236,
+        "16": 10.688
+      },
+      "window_share_by_t": {
+        "1": 0.00540541,
+        "16": 0.994595
+      },
+      "sm_mhz_after": 2970,
+      "mem_mhz_after": 15559
+    },
+    {
+      "repetition": 1,
+      "test": "pp16384",
+      "depth_tokens": 16384,
+      "prompt_tokens": 16546,
+      "reused_tokens": 0,
+      "prompt_ms": 1140,
+      "wall_s": 1.32862,
+      "first_token_s": 1.16894,
+      "wall_tok_s": 14154.7,
+      "engine_tok_s": 14514,
+      "sm_mhz_after": 2715,
+      "mem_mhz_after": 15559
+    }
+  ]
+}

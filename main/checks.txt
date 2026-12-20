@@ -1,0 +1,61 @@
+verify_window (exit 0)
+
+draft (exit 0)
+ok   two sessions start
+ok   the prompt's last row picks 13796 (Paris)
+ok   the shared pass offers 15 drafts
+ok   the path's draft ids are the reference's
+ok   the path's confidences are within 0.018 of the reference's
+ok   both sessions' paths are the same bit for bit
+ok   a lone block offers 15 tree nodes, each marked by the chance 2
+ok   the tree's first node is the path's first draft
+ok   the same anchor drafts the same tree bit for bit
+all ok
+
+batch_draft (exit 0)
+ok   eight slots start
+ok   the batch window's picks are the lone windows'
+ok   slot 0's drafts in the pass of four are its twin's in a pass of two, bit for bit
+ok   slot 1's drafts in the pass of four are its twin's in a pass of two, bit for bit
+ok   slot 2's drafts in the pass of four are its twin's in a pass of two, bit for bit
+ok   slot 3's drafts in the pass of four are its twin's in a pass of two, bit for bit
+ok   slot 4 alone offers a tree of 15 marked nodes led by its path's first draft
+ok   slot 5 alone offers a tree of 15 marked nodes led by its path's first draft
+ok   slot 6 alone offers a tree of 15 marked nodes led by its path's first draft
+ok   slot 7 alone offers a tree of 15 marked nodes led by its path's first draft
+all ok
+
+kv_state (exit 0)
+ok   the drafter offers 15 drafts past the ring wrap (--kv int8)
+ok   the saved state of the wrapped rings is running_bytes() long (--kv int8)
+ok   the wrapped state goes back (--kv int8)
+ok   saved again it has the same bytes (--kv int8)
+ok   the same greedy tokens after restoring the wrapped rings (--kv int8)
+ok   a parked conversation holds 272 bytes a position and layer (--kv int8)
+ok   the same greedy tokens after parking and restoring the global cells (--kv int8)
+ok   12 positions from the context end the drafter offers nothing (--kv int8)
+ok   the last positions still decode (--kv int8)
+ok   the drafter offers 15 drafts past the ring wrap (--kv fp16)
+ok   the saved state of the wrapped rings is running_bytes() long (--kv fp16)
+ok   the wrapped state goes back (--kv fp16)
+ok   saved again it has the same bytes (--kv fp16)
+ok   the same greedy tokens after restoring the wrapped rings (--kv fp16)
+ok   a parked conversation holds 512 bytes a position and layer (--kv fp16)
+ok   the same greedy tokens after parking and restoring the global cells (--kv fp16)
+ok   12 positions from the context end the drafter offers nothing (--kv fp16)
+ok   the last positions still decode (--kv fp16)
+ok   the drafter offers 15 drafts past the ring wrap (--kv nvfp4)
+ok   the saved state of the wrapped rings is running_bytes() long (--kv nvfp4)
+ok   the wrapped state goes back (--kv nvfp4)
+ok   saved again it has the same bytes (--kv nvfp4)
+ok   the same greedy tokens after restoring the wrapped rings (--kv nvfp4)
+ok   a parked conversation holds 144 bytes a position and layer (--kv nvfp4)
+ok   the same greedy tokens after parking and restoring the global cells (--kv nvfp4)
+ok   12 positions from the context end the drafter offers nothing (--kv nvfp4)
+ok   the last positions still decode (--kv nvfp4)
+all ok
+
+greedy (exit 0)
+ref: 768 tokens, 3 requests
+new: 768 tokens, 3 requests
+GREEDY IDENTICAL

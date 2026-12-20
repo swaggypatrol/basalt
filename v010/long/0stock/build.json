@@ -1,0 +1,6 @@
+{
+  "engine": "stock",
+  "sha256": "b3b6e948514c869d5a371e83a6c89db24ffaf726bd81bbb004ce72ee990db614",
+  "power_limit_W": 600,
+  "driver": "621.47"
+}

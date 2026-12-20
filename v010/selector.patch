@@ -1,0 +1,214 @@
+diff --git a/src/models/museglimmer/verify_window.hpp b/src/models/museglimmer/verify_window.hpp
+new file mode 100644
+--- /dev/null
++++ b/src/models/museglimmer/verify_window.hpp
+@@ -0,0 +1,74 @@
++// src/models/museglimmer/verify_window.hpp - the number of nodes a solo window verifies.
++#pragma once
++
++#include "basalt/kernels/dense_ops.hpp"
++
++#include <algorithm>
++#include <cstdint>
++
++namespace basalt::models::museglimmer {
++
++// The walk is best first. A prefix is a tree, and the sum of its nodes' path
++// probabilities estimates how many drafts the target keeps. Compare tokens
++// per window time, including the anchor, at a few reusable graph shapes.
++class VerifyWindow {
++    int64_t anchor_ = -1;
++    int width_ = 0;
++    bool verified_ = false;
++    float forecast_ = 0, expected_ = 0, accepted_ = 0;
++
++public:
++    // A suffix lookup, a pruned tree or a forced row is not a drafter observation.
++    void verified(int64_t pos, int rows) { verified_ = pos == anchor_ && rows == width_; }
++
++    int select(int64_t pos, const kernels::DraftTree& tree) {
++        if (pos < 8192 || tree.n_nodes != 16) {
++            *this = {};
++            return std::min(tree.n_nodes, 16);
++        }
++        // The next anchor advances by the path actually committed, including
++        // the old anchor. Calibrate the hit rate against the mass offered at
++        // the selected width so that a shorter tree cannot inflate the rate.
++        const int64_t kept = pos - anchor_ - 1;
++        if (verified_ && kept >= 0 && kept < width_) {
++            accepted_ = 0.875f * accepted_ + (float) kept;
++            expected_ = 0.875f * expected_ + forecast_;
++        } else {
++            accepted_ = expected_ = 0;
++        }
++        const float scale = std::clamp((accepted_ + 4) / (expected_ + 4), 0.5f, 1.5f);
++        anchor_ = pos;
++        verified_ = false;
++
++        // Measured ms on one 5090. A chain uses plain attention in tree_window;
++        // a fork pays for tree attention over the same context.
++        struct Shape {
++            int rows;
++            float base, chain_per_128k, tree_per_128k;
++        };
++        constexpr Shape shapes[] = {{2, 11.5f, 3.2f, 3.2f}, {4, 11.6f, 3.2f, 6.5f},
++                                    {8, 12.0f, 4.2f, 13.0f}, {16, 13.0f, 5.5f, 18.5f}};
++        const float keys = (float) pos / 131072.0f;
++        float path[16] = {1}, mass = 0, best = 0;
++        width_ = 16;
++        int i = 1;
++        for (const auto& shape : shapes) {
++            for (; i < shape.rows; ++i) {
++                path[i] = path[tree.parent[i]] * tree.edge_p[i];
++                mass += path[i];
++            }
++            const int last = shape.rows - 1;
++            const bool chain = tree.depth[last] == last;
++            const float cost = shape.base + keys * (chain ? shape.chain_per_128k : shape.tree_per_128k);
++            const float rate = (1 + std::min((float) last, scale * mass)) / cost;
++            if (rate >= best) {
++                best = rate;
++                width_ = shape.rows;
++                forecast_ = mass;
++            }
++        }
++        return width_;
++    }
++};
++
++}  // namespace basalt::models::museglimmer
+diff --git a/src/models/museglimmer/drafter.hpp b/src/models/museglimmer/drafter.hpp
+--- a/src/models/museglimmer/drafter.hpp
++++ b/src/models/museglimmer/drafter.hpp
+@@ -20,6 +20,7 @@
+ #include "basalt/kernels/window_gemm.hpp"
+ #include "basalt/spec/dflash2_block.hpp"
+ #include "models/museglimmer/model.hpp"
++#include "models/museglimmer/verify_window.hpp"
+ 
+ #include <cuda_runtime.h>
+ 
+@@ -101,6 +102,7 @@
+     float* tree_scale = nullptr;     ///< device [2][kTreeNodes]: candidate_tree's unary and coupling scales by depth
+     bool tree_ready = false;         ///< tree_h holds the last draft_begin's tree
+     int tree_offered = 0;            ///< the nodes after the root that draft_end offered
++    VerifyWindow verify;
+     cudaStream_t tree_stream = nullptr;   ///< the tree's walk beside the path's
+     cudaEvent_t tree_go = nullptr, tree_done = nullptr;
+     ~DraftState() {
+diff --git a/src/models/museglimmer/drafter.cpp b/src/models/museglimmer/drafter.cpp
+--- a/src/models/museglimmer/drafter.cpp
++++ b/src/models/museglimmer/drafter.cpp
+@@ -103,6 +103,7 @@
+     if (!ds_) return;
+     ds_->from = ds_->end = pos;
+     ds_->pending = 0;
++    ds_->verify = {};
+ }
+ 
+ // One block after `anchor`, the token at `pos`: a pass of one block (batch_draft.cpp).
+@@ -118,11 +119,10 @@
+     if (ds.pending == 0) return {};
+     if (cudaStreamSynchronize(stream_) != cudaSuccess) return {model::Status::Error, "museglimmer: the drafter failed"};
+     if (ds.tree_ready) {
+-        // a solo window: the whole tree (a row costs a window about 1% of a plain step's time, less than a node far down
+-        // a likely path is worth), its nodes marked as a tree's by the chance 2: the window takes them all, and its verify
+-        // reports the kept path's length, as deep as the tree goes
++        // The chance marker 2 lets the window take the selected tree prefix as a whole.
+         const bk::DraftTree& tr = *ds.tree_h;
+         n = std::min({tr.n_nodes, max_n + 1, ds.pending + 1}) - 1;
++        if (n == 15 && alone() && !m_.cut().split()) n = ds.verify.select(ds.pos_h[0], tr) - 1;
+         for (int i = 0; i < n; ++i) {
+             ids[i] = tr.tokens[i + 1];
+             conf[i] = 2.0f;
+diff --git a/src/models/museglimmer/session_decode.cpp b/src/models/museglimmer/session_decode.cpp
+--- a/src/models/museglimmer/session_decode.cpp
++++ b/src/models/museglimmer/session_decode.cpp
+@@ -52,6 +52,7 @@
+     const int most = std::min({r.n_tokens, tr.n_nodes, ds_->tree_offered + 1});
+     int N = 1;
+     while (N < most && r.tokens[N] == tr.tokens[N]) ++N;
++    ds_->verify.verified(r.pos, N);
+     bool chain = true;   // a chain of nodes is a plain window (with whatever follows it)
+     for (int t = 1; t < N && chain; ++t) chain = tr.parent[t] == t - 1;
+     if (N < 2 || chain) return false;
+diff --git a/src/models/museglimmer/museglimmer.cmake b/src/models/museglimmer/museglimmer.cmake
+--- a/src/models/museglimmer/museglimmer.cmake
++++ b/src/models/museglimmer/museglimmer.cmake
+@@ -16,6 +16,9 @@
+ include(src/models/museglimmer/split.cmake)
+ 
+ if(BUILD_TESTING)
++  add_executable(museglimmer_verify_window_test tests/models/museglimmer/verify_window_test.cpp)
++  target_include_directories(museglimmer_verify_window_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/include ${_gpu_include_directories})
++  basalt_cpu_test(NAME museglimmer_verify_window COMMAND museglimmer_verify_window_test)
+   # what the adapter answers, and a given pack's metadata (CPU)
+   add_executable(museglimmer_adapter_test tests/models/museglimmer/adapter_test.cpp)
+   target_include_directories(museglimmer_adapter_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${_gpu_include_directories})
+diff --git a/tests/models/museglimmer/verify_window_test.cpp b/tests/models/museglimmer/verify_window_test.cpp
+new file mode 100644
+--- /dev/null
++++ b/tests/models/museglimmer/verify_window_test.cpp
+@@ -0,0 +1,62 @@
++// Exercise the solo draft window without a CUDA device.
++#include "models/museglimmer/verify_window.hpp"
++
++#include <cstdio>
++
++using basalt::kernels::DraftTree;
++using basalt::models::museglimmer::VerifyWindow;
++
++namespace {
++int fails = 0;
++void check(bool ok, const char* msg) {
++    if (!ok) {
++        std::printf("FAIL %s\n", msg);
++        ++fails;
++    }
++}
++DraftTree chain(float p) {
++    DraftTree t{};
++    t.n_nodes = 16;
++    for (int i = 1; i < t.n_nodes; ++i) {
++        t.parent[i] = i - 1;
++        t.depth[i] = i;
++        t.edge_p[i] = p;
++    }
++    return t;
++}
++}  // namespace
++
++int main() {
++    VerifyWindow w;
++    const DraftTree weak = chain(0.4f), certain = chain(1.0f), mid = chain(0.6f);
++    check(w.select(500, weak) == 16, "short contexts keep the full tree");
++    check(w.select(125000, weak) == 4, "long context with little mass past the first nodes");
++    DraftTree fork = weak;
++    fork.parent[2] = 0;
++    fork.edge_p[2] *= fork.edge_p[1];
++    for (int i = 2; i < fork.n_nodes; ++i) --fork.depth[i];
++    check(w.select(125000, fork) == 2, "same probability mass, shorter prefix to avoid a fork");
++    check(w.select(125000, mid) == 8, "middle prefix");
++    check(w.select(125000, certain) == 16, "a long reliable path still earns the whole window");
++    DraftTree tail = certain;
++    tail.n_nodes = 5;
++    check(w.select(131000, tail) == tail.n_nodes, "never grow a capped tree");
++
++    // Identical tree, identical context, only the previous rounds' hits change.
++    VerifyWindow cold, hot;
++    for (int j = 16; j > 0; --j) {
++        const int a = 125000 - j, b = 125000 - j * 4;
++        check(cold.select(a, weak) == 4 && hot.select(b, weak) == 4, "same offers");
++        cold.verified(a, 4);
++        hot.verified(b, 4);
++    }
++    check(cold.select(125000, mid) < hot.select(125000, mid), "recent hits matter at the same position");
++    check(cold.select(125001, mid) == 8, "an unverified proposal carries no feedback");
++    cold.verified(125001, 4);
++    check(cold.select(125002, mid) == 8, "a pruned tree does not count as a miss");
++    hot.verified(125000, 8);
++    check(hot.select(120000, mid) == VerifyWindow{}.select(120000, mid), "a rewind clears the estimate");
++    hot.verified(120000, 8);
++    check(hot.select(210000, mid) == VerifyWindow{}.select(210000, mid), "a jump is not an accepted draft");
++    return fails != 0;
++}

@@ -1,0 +1,6 @@
+{
+  "engine": "ref",
+  "sha256": "5c0b0ee57c78528e573efe0d9b63bec8c9350b264cbec979e43c50655f2ecf78",
+  "power_limit_W": 600,
+  "driver": "621.47"
+}

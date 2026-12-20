@@ -1,0 +1,74 @@
+[
+  {
+    "task": "math",
+    "length": 0,
+    "cap": 640,
+    "seed": 9527
+  },
+  {
+    "task": "sql",
+    "length": 4096,
+    "cap": 512,
+    "seed": 9528
+  },
+  {
+    "task": "chinese",
+    "length": 8192,
+    "cap": 512,
+    "seed": 9529
+  },
+  {
+    "task": "design",
+    "length": 32768,
+    "cap": 640,
+    "seed": 9530
+  },
+  {
+    "task": "code",
+    "length": 65536,
+    "cap": 640,
+    "seed": 9531
+  },
+  {
+    "task": "manual",
+    "length": 65536,
+    "cap": 640,
+    "seed": 9532
+  },
+  {
+    "task": "logic",
+    "length": 124980,
+    "cap": 640,
+    "seed": 9533
+  },
+  {
+    "task": "sql",
+    "length": 124980,
+    "cap": 640,
+    "seed": 9534
+  },
+  {
+    "task": "chinese",
+    "length": 124980,
+    "cap": 640,
+    "seed": 9535
+  },
+  {
+    "task": "json",
+    "length": 124980,
+    "cap": 768,
+    "seed": 9536
+  },
+  {
+    "task": "switch",
+    "length": 196608,
+    "cap": 2048,
+    "seed": 9537
+  },
+  {
+    "task": "design",
+    "length": 251000,
+    "cap": 512,
+    "seed": 9538
+  }
+]

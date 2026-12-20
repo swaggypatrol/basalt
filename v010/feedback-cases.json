@@ -1,0 +1,26 @@
+[
+  {
+    "task": "switch",
+    "length": 32768,
+    "cap": 1536,
+    "seed": 4751
+  },
+  {
+    "task": "code",
+    "length": 65536,
+    "cap": 640,
+    "seed": 4752
+  },
+  {
+    "task": "manual",
+    "length": 65536,
+    "cap": 640,
+    "seed": 4753
+  },
+  {
+    "task": "chinese",
+    "length": 124980,
+    "cap": 512,
+    "seed": 4754
+  }
+]
